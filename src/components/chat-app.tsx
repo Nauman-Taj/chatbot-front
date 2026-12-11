@@ -379,13 +379,7 @@ export function ChatApp() {
                 <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-[var(--foreground)]">
                   {activeConversation?.title ?? "Chat"}
                 </h1>
-                {/* <p className="mt-1 text-sm text-[var(--muted)]">
-                  Frontend review demo. Messages are stored locally in this browser session.
-                </p> */}
               </div>
-              {/* <div className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
-                No backend connected
-              </div> */}
             </div>
           </header>
 
@@ -397,16 +391,6 @@ export function ChatApp() {
               aria-live="polite"
             >
               <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-                {/* <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--accent)]">
-                      Local demo
-                    </span>
-                    <p className="text-sm text-[var(--muted)]">
-                      No model is connected. Replies are simulated in the browser for UI review.
-                    </p>
-                  </div>
-                </div> */}
 
                 {showEmptyState ? (
                   <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center shadow-sm">
@@ -502,9 +486,6 @@ export function ChatApp() {
                     </div>
                   </div>
                 </form>
-                {/* <p className="mt-2 text-center text-[11px] text-[var(--muted)]">
-                  Demo UI only. Do not enter secrets or sensitive personal data.
-                </p> */}
               </div>
             </div>
           </main>
