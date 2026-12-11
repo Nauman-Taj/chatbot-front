@@ -162,7 +162,13 @@ export function ChatSidebar({
         .join(" ")}
       aria-label="Conversation sidebar"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-3">
+      <div
+        className={
+          showLabels
+            ? "flex items-center justify-between gap-2 border-b border-[var(--border)] px-3 py-3"
+            : "flex flex-col items-center gap-1.5 border-b border-[var(--border)] px-1 py-3"
+        }
+      >
         <button
           type="button"
           onClick={onToggle}
@@ -196,9 +202,13 @@ export function ChatSidebar({
         <button
           type="button"
           onClick={onNewChat}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[var(--accent)] px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
+          className={[
+            "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]",
+            showLabels ? "px-3" : "w-10 px-0",
+          ].join(" ")}
           aria-label="Start a new chat"
-          title="New chat"
+          aria-keyshortcuts="Control+K Meta+K"
+          title="New chat (Ctrl/⌘+K)"
         >
           <IconPlus className="h-4 w-4" />
           {showLabels ? <span>New chat</span> : null}

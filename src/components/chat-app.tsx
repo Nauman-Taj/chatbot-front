@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { ChatMessage } from "@/components/chat-message";
 import { ChatSidebar } from "@/components/chat-sidebar";
@@ -162,6 +162,16 @@ export function ChatApp() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [mobileNavOpen]);
 
+  // Grow the composer with its content, up to the CSS max height.
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    textarea.style.height = "0px";
+    const maxHeight = 192;
+    textarea.style.height = `${Math.min(textarea.scrollHeight, maxHeight)}px`;
+    textarea.style.overflowY = textarea.scrollHeight > maxHeight ? "auto" : "hidden";
+  }, [draft]);
+
   const clearPending = () => {
     if (pendingTimeoutRef.current) {
       window.clearTimeout(pendingTimeoutRef.current);
@@ -211,18 +221,35 @@ export function ChatApp() {
     }, 900);
   };
 
-  const focusComposer = () => {
+  const focusComposer = useCallback(() => {
     window.requestAnimationFrame(() => textareaRef.current?.focus());
-  };
+  }, []);
 
-  const handleNewChat = () => {
+  const handleNewChat = useCallback(() => {
     const conversation = createConversation();
     setConversations((prev) => sortConversations([conversation, ...prev]));
     setActiveId(conversation.id);
     setError(null);
     setMobileNavOpen(false);
     focusComposer();
-  };
+  }, [focusComposer]);
+
+  // Shortcuts: ⌘/Ctrl+K starts a new chat, ⌘/Ctrl+B toggles the sidebar.
+  useEffect(() => {
+    const handleShortcut = (event: globalThis.KeyboardEvent) => {
+      if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
+      const key = event.key.toLowerCase();
+      if (key === "k") {
+        event.preventDefault();
+        handleNewChat();
+      } else if (key === "b") {
+        event.preventDefault();
+        setSidebarOpen((open) => !open);
+      }
+    };
+    window.addEventListener("keydown", handleShortcut);
+    return () => window.removeEventListener("keydown", handleShortcut);
+  }, [handleNewChat]);
 
   const handleSelectConversation = (id: string) => {
     setActiveId(id);
@@ -385,6 +412,35 @@ export function ChatApp() {
     );
   };
 
+  /** Moves the latest user message back into the composer so it can be resent. */
+  const handleEditUserMessage = (messageId: string) => {
+    if (!activeConversation || isResponding) return;
+
+    const conversationId = activeConversation.id;
+    const index = activeConversation.messages.findIndex((message) => message.id === messageId);
+    if (index < 0) return;
+
+    const target = activeConversation.messages[index];
+    if (target.role !== "user") return;
+
+    setConversations((prev) =>
+      sortConversations(
+        prev.map((conversation) =>
+          conversation.id === conversationId
+            ? {
+                ...conversation,
+                messages: conversation.messages.slice(0, index),
+                updatedAt: new Date().toISOString(),
+              }
+            : conversation,
+        ),
+      ),
+    );
+    setDraft(target.content);
+    setError(null);
+    focusComposer();
+  };
+
   const handleComposerSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     handleSend();
@@ -404,6 +460,14 @@ export function ChatApp() {
     const messages = activeConversation?.messages ?? [];
     for (let index = messages.length - 1; index >= 0; index -= 1) {
       if (messages[index].role === "assistant") return messages[index].id;
+    }
+    return null;
+  }, [activeConversation]);
+
+  const lastUserMessageId = useMemo(() => {
+    const messages = activeConversation?.messages ?? [];
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      if (messages[index].role === "user") return messages[index].id;
     }
     return null;
   }, [activeConversation]);
@@ -434,6 +498,7 @@ export function ChatApp() {
             onClick={handleNewChat}
             className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             aria-label="Start a new chat"
+            aria-keyshortcuts="Control+K Meta+K"
           >
             <PlusIcon className="h-4 w-4" />
             <span>New</span>
@@ -557,6 +622,13 @@ export function ChatApp() {
                           ? () => handleRegenerateReply()
                           : undefined
                       }
+                      onEdit={
+                        !isResponding &&
+                        message.role === "user" &&
+                        message.id === lastUserMessageId
+                          ? () => handleEditUserMessage(message.id)
+                          : undefined
+                      }
                     />
                   ))
                 )}
@@ -589,7 +661,7 @@ export function ChatApp() {
                       onChange={(event) => setDraft(event.target.value)}
                       onKeyDown={handleComposerKeyDown}
                       placeholder="Message Scooby"
-                      className="max-h-40 min-h-[52px] w-full resize-none rounded-2xl bg-transparent px-4 py-3 text-base leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none sm:max-h-48 sm:min-h-[96px] sm:resize-y sm:text-[15px]"
+                      className="max-h-48 min-h-[52px] w-full resize-none overflow-hidden rounded-2xl bg-transparent px-4 py-3 text-base leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none"
                       aria-describedby="composer-help"
                     />
                     <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] px-3 py-2.5 sm:py-3">
