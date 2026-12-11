@@ -331,7 +331,7 @@ export function ChatApp() {
           <button
             type="button"
             onClick={handleNewChat}
-            className="inline-flex h-8 items-center gap-2 rounded-xl bg-[var(--accent)] px-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            className="inline-flex h-8 items-center gap-2 rounded-xl bg-[var(--accent)] px-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             aria-label="Start a new chat"
           >
             <PlusIcon className="h-4 w-4" />

@@ -3,19 +3,22 @@ import type { Conversation } from "@/types/chat";
 /**
  * Fixed timestamps keep server/client rendering deterministic for the demo.
  * (No live data is used.)
+ *
+ * Values are stored in UTC; they are displayed in Pakistan Standard Time
+ * (Asia/Karachi, UTC+5).
  */
 export const DEMO_CONVERSATIONS: Conversation[] = [
   {
     id: "conv-1",
     title: "Product copy draft",
-    createdAt: "2026-12-10T13:30:00.000Z",
-    updatedAt: "2026-12-10T14:35:00.000Z",
+    createdAt: "2026-12-11T04:30:00.000Z",
+    updatedAt: "2026-12-11T05:35:00.000Z",
     messages: [
       {
         id: "msg-1",
         role: "user",
         content: "Can you help me draft a short welcome message for a chat app?",
-        createdAt: "2026-12-10T14:32:00.000Z",
+        createdAt: "2026-12-11T05:32:00.000Z",
         status: "ready",
       },
       {
@@ -23,7 +26,7 @@ export const DEMO_CONVERSATIONS: Conversation[] = [
         role: "assistant",
         content:
           "Welcome to Scooby. This is a local mock conversation.",
-        createdAt: "2026-12-10T14:33:00.000Z",
+        createdAt: "2026-12-11T05:33:00.000Z",
         status: "ready",
         isDemo: true,
       },
@@ -32,21 +35,21 @@ export const DEMO_CONVERSATIONS: Conversation[] = [
   {
     id: "conv-2",
     title: "Empty conversation",
-    createdAt: "2026-12-10T14:00:00.000Z",
-    updatedAt: "2026-12-10T14:00:00.000Z",
+    createdAt: "2026-12-11T05:00:00.000Z",
+    updatedAt: "2026-12-11T05:00:00.000Z",
     messages: [],
   },
   {
     id: "conv-3",
     title: "Design notes",
-    createdAt: "2026-12-10T12:00:00.000Z",
-    updatedAt: "2026-12-10T13:00:00.000Z",
+    createdAt: "2026-12-11T03:00:00.000Z",
+    updatedAt: "2026-12-11T04:00:00.000Z",
     messages: [
       {
         id: "msg-3",
         role: "user",
         content: "What should the first frontend review include?",
-        createdAt: "2026-12-10T12:58:00.000Z",
+        createdAt: "2026-12-11T03:58:00.000Z",
         status: "ready",
       },
       {
@@ -54,7 +57,7 @@ export const DEMO_CONVERSATIONS: Conversation[] = [
         role: "assistant",
         content:
           "A reviewable first pass usually includes the chat shell, conversation navigation, message transcript, composer, and clear empty/loading/error states. This example is local mock content.",
-        createdAt: "2026-12-10T12:59:00.000Z",
+        createdAt: "2026-12-11T03:59:00.000Z",
         status: "ready",
         isDemo: true,
       },
@@ -88,13 +91,20 @@ export function createMessage(
   };
 }
 
+/**
+ * Pakistan Standard Time. Fixed explicitly so server and client render the
+ * same string (avoids hydration mismatches) and every device shows PKT
+ * regardless of its local timezone.
+ */
+export const DISPLAY_TIME_ZONE = "Asia/Karachi";
+
 export function formatConversationTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("en-US", {
     hour: "numeric",
     minute: "2-digit",
-    timeZone: "UTC",
+    timeZone: DISPLAY_TIME_ZONE,
   }).format(date);
 }
 
