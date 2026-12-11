@@ -80,9 +80,9 @@ export function ChatMessage({ message }: ChatMessageProps) {
               isError ? "text-red-700 dark:text-red-300" : "",
             ].join(" ")}
           >
-            {isUser ? "You" : "Assistant"}
+            {isUser ? "You" : "Scooby"}
           </p>
-          {message.isDemo && !isUser ? (
+          {/* {message.isDemo && !isUser ? (
             <span
               className={[
                 "rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide",
@@ -91,9 +91,9 @@ export function ChatMessage({ message }: ChatMessageProps) {
                   : "bg-[var(--surface-muted)] text-[var(--muted)]",
               ].join(" ")}
             >
-              Local demo
+              Local Mock
             </span>
-          ) : null}
+          ) : null} */}
           <span
             className={[
               "text-[11px]",
@@ -113,7 +113,7 @@ export function ChatMessage({ message }: ChatMessageProps) {
                 <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.1s]" />
                 <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-current" />
               </span>
-              <span>Preparing a local demo reply…</span>
+              {/* <span>Preparing a local mock reply…</span> */}
             </span>
           ) : (
             message.content

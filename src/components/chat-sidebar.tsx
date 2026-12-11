@@ -140,19 +140,19 @@ export function ChatSidebar({
 
         {showLabels ? (
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-[var(--foreground)]">
-              Conversations
+            <p className="truncate text-lg font-semibold text-[var(--foreground)]">
+              Chats
             </p>
-            <p className="truncate text-xs text-[var(--muted)]">Local demo only</p>
+            {/* <p className="truncate text-xs text-[var(--muted)]">Local demo only</p> */}
           </div>
         ) : (
-          <span className="sr-only">Conversations</span>
+          <span className="sr-only">Chats</span>
         )}
 
         <button
           type="button"
           onClick={onNewChat}
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[var(--accent)] px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
+          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl bg-[var(--accent)] px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
           aria-label="Start a new chat"
           title="New chat"
         >
@@ -252,7 +252,7 @@ export function ChatSidebar({
         )}
       </nav>
 
-      <div className="border-t border-[var(--border)] px-3 py-3">
+      {/* <div className="border-t border-[var(--border)] px-3 py-3">
         {showLabels ? (
           <p className="text-xs leading-5 text-[var(--muted)]">
             This frontend demo stores chats in local browser state only.
@@ -262,7 +262,7 @@ export function ChatSidebar({
             Demo
           </p>
         )}
-      </div>
+      </div> */}
     </aside>
   );
 }

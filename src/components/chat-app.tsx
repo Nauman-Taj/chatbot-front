@@ -95,11 +95,11 @@ function PlusIcon({ className }: { className?: string }) {
 }
 
 const DEMO_REPLY =
-  "This is a local demo response (no model or backend is connected). Your message was received in the UI so you can review the chat flow, layout, and states.";
+  "Welcome to Scooby. This is a local mock conversation.";
 
 const SUGGESTIONS = [
   "Draft a friendly welcome message.",
-  "Summarize what this demo can do.",
+  "Summarize what this app can do.",
   "Show an empty/loading/error state.",
   "What will be connected later?",
 ] as const;
@@ -325,13 +325,13 @@ export function ChatApp() {
           <div className="min-w-0 flex-1 text-center">
             <p className="truncate text-sm font-semibold text-[var(--foreground)]">Scooby</p>
             <p className="truncate text-xs text-[var(--muted)]">
-              {activeConversation?.title ?? "Chat"} · Demo
+              {activeConversation?.title ?? "Chat"}
             </p>
           </div>
           <button
             type="button"
             onClick={handleNewChat}
-            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--accent)] px-3 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            className="inline-flex h-8 items-center gap-2 rounded-xl bg-[var(--accent)] px-2.5 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             aria-label="Start a new chat"
           >
             <PlusIcon className="h-4 w-4" />
@@ -379,13 +379,13 @@ export function ChatApp() {
                 <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-[var(--foreground)]">
                   {activeConversation?.title ?? "Chat"}
                 </h1>
-                <p className="mt-1 text-sm text-[var(--muted)]">
+                {/* <p className="mt-1 text-sm text-[var(--muted)]">
                   Frontend review demo. Messages are stored locally in this browser session.
-                </p>
+                </p> */}
               </div>
-              <div className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
+              {/* <div className="shrink-0 rounded-full border border-amber-200 bg-amber-50 px-3 py-1 text-xs font-medium text-amber-800 dark:border-amber-900/60 dark:bg-amber-950/30 dark:text-amber-200">
                 No backend connected
-              </div>
+              </div> */}
             </div>
           </header>
 
@@ -397,7 +397,7 @@ export function ChatApp() {
               aria-live="polite"
             >
               <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
-                <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-5">
+                {/* <div className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 sm:px-5">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center rounded-full bg-[var(--accent-soft)] px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-[var(--accent)]">
                       Local demo
@@ -406,7 +406,7 @@ export function ChatApp() {
                       No model is connected. Replies are simulated in the browser for UI review.
                     </p>
                   </div>
-                </div>
+                </div> */}
 
                 {showEmptyState ? (
                   <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center shadow-sm">
@@ -418,7 +418,7 @@ export function ChatApp() {
                     </p>
                     <p className="mt-2 max-w-md text-sm leading-6 text-[var(--muted)]">
                       Send a message to preview the chat layout. Replies in this phase are local
-                      demo placeholders, not responses from an AI model.
+                      mock placeholders.
                     </p>
                     <div className="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">
                       {SUGGESTIONS.map((suggestion) => (
@@ -469,7 +469,7 @@ export function ChatApp() {
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
                       onKeyDown={handleComposerKeyDown}
-                      placeholder="Message Scooby..."
+                      placeholder="Message Scooby"
                       className="max-h-48 min-h-[96px] w-full resize-y rounded-2xl bg-transparent px-4 py-3 text-[15px] leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none"
                       aria-describedby="composer-help"
                     />
@@ -477,7 +477,7 @@ export function ChatApp() {
                       <p id="composer-help" className="text-xs leading-5 text-[var(--muted)]">
                         <span className="font-medium text-[var(--foreground)]/80">Enter</span> to
                         send, <span className="font-medium text-[var(--foreground)]/80">Shift+Enter</span>{" "}
-                        for a new line. Responses are simulated locally.
+                        for a new line.
                       </p>
                       <div className="flex items-center gap-2 self-end sm:self-auto">
                         {isResponding ? (
@@ -502,9 +502,9 @@ export function ChatApp() {
                     </div>
                   </div>
                 </form>
-                <p className="mt-2 text-center text-[11px] text-[var(--muted)]">
+                {/* <p className="mt-2 text-center text-[11px] text-[var(--muted)]">
                   Demo UI only. Do not enter secrets or sensitive personal data.
-                </p>
+                </p> */}
               </div>
             </div>
           </main>

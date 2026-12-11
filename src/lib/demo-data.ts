@@ -22,7 +22,7 @@ export const DEMO_CONVERSATIONS: Conversation[] = [
         id: "msg-2",
         role: "assistant",
         content:
-          "Welcome to Scooby. This is a local demo conversation, not a live model response. When the backend is connected, assistant messages will appear here.",
+          "Welcome to Scooby. This is a local mock conversation.",
         createdAt: "2026-12-10T14:33:00.000Z",
         status: "ready",
         isDemo: true,
@@ -53,7 +53,7 @@ export const DEMO_CONVERSATIONS: Conversation[] = [
         id: "msg-4",
         role: "assistant",
         content:
-          "A reviewable first pass usually includes the chat shell, conversation navigation, message transcript, composer, and clear empty/loading/error states. This example is local demo content.",
+          "A reviewable first pass usually includes the chat shell, conversation navigation, message transcript, composer, and clear empty/loading/error states. This example is local mock content.",
         createdAt: "2026-12-10T12:59:00.000Z",
         status: "ready",
         isDemo: true,
