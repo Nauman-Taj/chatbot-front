@@ -97,11 +97,17 @@ function PlusIcon({ className }: { className?: string }) {
 const DEMO_REPLY =
   "Welcome to Scooby. This is a local mock conversation.";
 
+const DEMO_ERROR =
+  "The mock reply failed on purpose so the error state can be reviewed. Use Retry to run it again.";
+
+/** Typing this as a message reproduces the failure state. */
+const DEMO_ERROR_TRIGGER = "/error";
+
 const SUGGESTIONS = [
-  "Draft a friendly welcome message.",
-  "Summarize what this app can do.",
-  "Show an empty/loading/error state.",
-  "What will be connected later?",
+  { label: "Draft a friendly welcome message.", value: "Draft a friendly welcome message." },
+  { label: "Summarize what this app can do.", value: "Summarize what this app can do." },
+  { label: "Show an error state.", value: DEMO_ERROR_TRIGGER },
+  { label: "What will be connected later?", value: "What will be connected later?" },
 ] as const;
 
 function sortConversations(conversations: Conversation[]): Conversation[] {
@@ -145,11 +151,64 @@ export function ChatApp() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const handleKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileNavOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [mobileNavOpen]);
+
   const clearPending = () => {
     if (pendingTimeoutRef.current) {
       window.clearTimeout(pendingTimeoutRef.current);
       pendingTimeoutRef.current = null;
     }
+  };
+
+  /** Resolves a pending assistant message into a mock reply or mock failure. */
+  const scheduleReply = (conversationId: string, pendingMessageId: string, fail = false) => {
+    clearPending();
+    setIsResponding(true);
+    pendingConversationRef.current = conversationId;
+
+    pendingTimeoutRef.current = window.setTimeout(() => {
+      setConversations((prev) =>
+        sortConversations(
+          prev.map((conversation) => {
+            if (conversation.id !== conversationId) return conversation;
+            const messages = conversation.messages.map((message) =>
+              message.id === pendingMessageId
+                ? fail
+                  ? {
+                      ...message,
+                      status: "error" as const,
+                      content: DEMO_ERROR,
+                      isDemo: true,
+                    }
+                  : {
+                      ...message,
+                      status: "ready" as const,
+                      content: DEMO_REPLY,
+                      isDemo: true,
+                    }
+                : message,
+            );
+            return {
+              ...conversation,
+              messages,
+              updatedAt: new Date().toISOString(),
+            };
+          }),
+        ),
+      );
+      pendingConversationRef.current = null;
+      pendingTimeoutRef.current = null;
+      setIsResponding(false);
+    }, 900);
   };
 
   const focusComposer = () => {
@@ -229,6 +288,14 @@ export function ChatApp() {
     setIsResponding(false);
   };
 
+  const handleRenameConversation = (id: string, title: string) => {
+    setConversations((prev) =>
+      prev.map((conversation) =>
+        conversation.id === id ? { ...conversation, title } : conversation,
+      ),
+    );
+  };
+
   const handleSend = () => {
     const content = draft.trim();
     if (!content || !activeConversation || isResponding) return;
@@ -259,37 +326,63 @@ export function ChatApp() {
     );
     setDraft("");
     setError(null);
-    setIsResponding(true);
-    pendingConversationRef.current = conversationId;
 
-    clearPending();
-    pendingTimeoutRef.current = window.setTimeout(() => {
-      setConversations((prev) =>
-        sortConversations(
-          prev.map((conversation) => {
-            if (conversation.id !== conversationId) return conversation;
-            const messages = conversation.messages.map((message) =>
-              message.id === pendingMessage.id
-                ? {
-                    ...message,
-                    status: "ready" as const,
-                    content: DEMO_REPLY,
-                    isDemo: true,
-                  }
-                : message,
-            );
-            return {
-              ...conversation,
-              messages,
-              updatedAt: new Date().toISOString(),
-            };
-          }),
+    scheduleReply(conversationId, pendingMessage.id, content === DEMO_ERROR_TRIGGER);
+  };
+
+  /**
+   * Re-runs the mock reply for a conversation. With no target it replaces the
+   * last assistant message; with a target it replaces that specific message
+   * (used by the Retry action on failed replies).
+   */
+  const handleRegenerateReply = (targetMessageId?: string) => {
+    if (!activeConversation || isResponding) return;
+
+    const conversationId = activeConversation.id;
+    const messages = activeConversation.messages;
+
+    let targetIndex = -1;
+    if (targetMessageId) {
+      targetIndex = messages.findIndex((message) => message.id === targetMessageId);
+    } else {
+      for (let index = messages.length - 1; index >= 0; index -= 1) {
+        if (messages[index].role === "assistant") {
+          targetIndex = index;
+          break;
+        }
+      }
+    }
+
+    if (targetIndex < 0) return;
+
+    const before = messages.slice(0, targetIndex);
+    const lastUserMessage = [...before].reverse().find((message) => message.role === "user");
+    if (!lastUserMessage) return;
+
+    const pendingMessage = createMessage("assistant", "", {
+      status: "pending",
+      isDemo: true,
+    });
+
+    setConversations((prev) =>
+      sortConversations(
+        prev.map((conversation) =>
+          conversation.id === conversationId
+            ? {
+                ...conversation,
+                messages: [...before, pendingMessage],
+                updatedAt: new Date().toISOString(),
+              }
+            : conversation,
         ),
-      );
-      pendingConversationRef.current = null;
-      pendingTimeoutRef.current = null;
-      setIsResponding(false);
-    }, 900);
+      ),
+    );
+
+    scheduleReply(
+      conversationId,
+      pendingMessage.id,
+      lastUserMessage.content.trim() === DEMO_ERROR_TRIGGER,
+    );
   };
 
   const handleComposerSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -307,15 +400,23 @@ export function ChatApp() {
   const showEmptyState = !activeConversation || activeConversation.messages.length === 0;
   const canSend = draft.trim().length > 0 && !isResponding && !!activeConversation;
 
+  const lastAssistantMessageId = useMemo(() => {
+    const messages = activeConversation?.messages ?? [];
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      if (messages[index].role === "assistant") return messages[index].id;
+    }
+    return null;
+  }, [activeConversation]);
+
   return (
-    <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)]">
+    <div className="flex h-dvh flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-20 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur md:hidden">
-        <div className="flex items-center justify-between gap-3 px-4 py-3">
+      <div className="z-20 shrink-0 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur md:hidden">
+        <div className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
           <button
             type="button"
             onClick={() => setMobileNavOpen((open) => !open)}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             aria-label={mobileNavOpen ? "Close conversations" : "Open conversations"}
             aria-expanded={mobileNavOpen}
             aria-controls="mobile-sidebar"
@@ -331,16 +432,32 @@ export function ChatApp() {
           <button
             type="button"
             onClick={handleNewChat}
-            className="inline-flex h-8 items-center gap-2 rounded-xl bg-[var(--accent)] px-2 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+            className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 text-sm font-medium text-white hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
             aria-label="Start a new chat"
           >
             <PlusIcon className="h-4 w-4" />
             <span>New</span>
           </button>
         </div>
+      </div>
 
-        {mobileNavOpen ? (
-          <div id="mobile-sidebar" className="border-t border-[var(--border)]">
+      {/* Mobile conversation drawer (overlay, does not shift the transcript) */}
+      {mobileNavOpen ? (
+        <div className="fixed inset-0 z-40 md:hidden">
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(false)}
+            className="absolute inset-0 h-full w-full cursor-default bg-black/40"
+            aria-label="Close conversations"
+            tabIndex={-1}
+          />
+          <div
+            id="mobile-sidebar"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Conversations"
+            className="absolute inset-y-0 left-0 flex w-[min(20rem,85vw)] flex-col bg-[var(--surface)] shadow-2xl"
+          >
             <ChatSidebar
               conversations={conversations}
               activeId={activeConversation?.id ?? ""}
@@ -350,12 +467,13 @@ export function ChatApp() {
               onSelect={handleSelectConversation}
               onNewChat={handleNewChat}
               onDelete={handleDeleteConversation}
+              onRename={handleRenameConversation}
             />
           </div>
-        ) : null}
-      </div>
+        </div>
+      ) : null}
 
-      <div className="flex min-h-screen md:min-h-screen">
+      <div className="flex min-h-0 flex-1">
         {/* Desktop sidebar */}
         <div className="hidden md:flex">
           <ChatSidebar
@@ -366,6 +484,7 @@ export function ChatApp() {
             onSelect={handleSelectConversation}
             onNewChat={handleNewChat}
             onDelete={handleDeleteConversation}
+            onRename={handleRenameConversation}
           />
         </div>
 
@@ -386,14 +505,14 @@ export function ChatApp() {
           <main className="flex min-h-0 flex-1 flex-col">
             <div
               ref={transcriptRef}
-              className="flex-1 overflow-y-auto px-4 py-5 sm:px-6 sm:py-6"
+              className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6 sm:py-6"
               aria-label="Message transcript"
               aria-live="polite"
             >
-              <div className="mx-auto flex w-full max-w-4xl flex-col gap-5">
+              <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 sm:gap-5">
 
                 {showEmptyState ? (
-                  <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-3xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center shadow-sm">
+                  <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-8 text-center shadow-sm sm:rounded-3xl sm:px-6 sm:py-12">
                     <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
                       <SendIcon className="h-6 w-6" />
                     </div>
@@ -407,28 +526,44 @@ export function ChatApp() {
                     <div className="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">
                       {SUGGESTIONS.map((suggestion) => (
                         <button
-                          key={suggestion}
+                          key={suggestion.value}
                           type="button"
                           onClick={() => {
-                            setDraft(suggestion);
+                            setDraft(suggestion.value);
                             focusComposer();
                           }}
                           className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm text-[var(--muted)] transition-colors hover:border-[var(--accent)]/30 hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                         >
-                          {suggestion}
+                          {suggestion.label}
                         </button>
                       ))}
                     </div>
                   </div>
                 ) : (
                   activeConversation.messages.map((message) => (
-                    <ChatMessage key={message.id} message={message} />
+                    <ChatMessage
+                      key={message.id}
+                      message={message}
+                      onRetry={
+                        message.status === "error"
+                          ? () => handleRegenerateReply(message.id)
+                          : undefined
+                      }
+                      onRegenerate={
+                        !isResponding &&
+                        message.role === "assistant" &&
+                        message.status === "ready" &&
+                        message.id === lastAssistantMessageId
+                          ? () => handleRegenerateReply()
+                          : undefined
+                      }
+                    />
                   ))
                 )}
               </div>
             </div>
 
-            <div className="border-t border-[var(--border)] bg-[var(--surface)]/95 px-4 py-4 backdrop-blur sm:px-6">
+            <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)]/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-6 sm:py-4">
               <div className="mx-auto w-full max-w-4xl">
                 {error ? (
                   <div
@@ -449,40 +584,44 @@ export function ChatApp() {
                       id="message-input"
                       ref={textareaRef}
                       name="message"
-                      rows={3}
+                      rows={2}
                       value={draft}
                       onChange={(event) => setDraft(event.target.value)}
                       onKeyDown={handleComposerKeyDown}
                       placeholder="Message Scooby"
-                      className="max-h-48 min-h-[96px] w-full resize-y rounded-2xl bg-transparent px-4 py-3 text-[15px] leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none"
+                      className="max-h-40 min-h-[52px] w-full resize-none rounded-2xl bg-transparent px-4 py-3 text-base leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none sm:max-h-48 sm:min-h-[96px] sm:resize-y sm:text-[15px]"
                       aria-describedby="composer-help"
                     />
-                    <div className="flex flex-col gap-3 border-t border-[var(--border)] px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                      <p id="composer-help" className="text-xs leading-5 text-[var(--muted)]">
+                    <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] px-3 py-2.5 sm:py-3">
+                      <p
+                        id="composer-help"
+                        className="mr-auto hidden text-xs leading-5 text-[var(--muted)] sm:block"
+                      >
                         <span className="font-medium text-[var(--foreground)]/80">Enter</span> to
-                        send, <span className="font-medium text-[var(--foreground)]/80">Shift+Enter</span>{" "}
+                        send,{" "}
+                        <span className="font-medium text-[var(--foreground)]/80">
+                          Shift+Enter
+                        </span>{" "}
                         for a new line.
                       </p>
-                      <div className="flex items-center gap-2 self-end sm:self-auto">
-                        {isResponding ? (
-                          <button
-                            type="button"
-                            onClick={handleStop}
-                            className="inline-flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-                          >
-                            <StopIcon className="h-4 w-4" />
-                            Stop
-                          </button>
-                        ) : null}
+                      {isResponding ? (
                         <button
-                          type="submit"
-                          disabled={!canSend}
-                          className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                          type="button"
+                          onClick={handleStop}
+                          className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                         >
-                          <SendIcon className="h-4 w-4" />
-                          Send
+                          <StopIcon className="h-4 w-4" />
+                          Stop
                         </button>
-                      </div>
+                      ) : null}
+                      <button
+                        type="submit"
+                        disabled={!canSend}
+                        className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                      >
+                        <SendIcon className="h-4 w-4" />
+                        Send
+                      </button>
                     </div>
                   </div>
                 </form>

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { Conversation } from "@/types/chat";
 import { formatConversationTime } from "@/lib/demo-data";
 
@@ -59,18 +60,6 @@ function IconPanelOpen({ className }: { className?: string }) {
   );
 }
 
-type ChatSidebarProps = {
-  conversations: Conversation[];
-  activeId: string;
-  isOpen: boolean;
-  onToggle: () => void;
-  onSelect: (id: string) => void;
-  onNewChat: () => void;
-  onDelete: (id: string) => void;
-  /** When true, renders as a mobile panel (no desktop collapse behavior). */
-  mobile?: boolean;
-};
-
 function IconTrash({ className }: { className?: string }) {
   return (
     <svg
@@ -92,6 +81,40 @@ function IconTrash({ className }: { className?: string }) {
   );
 }
 
+function IconPencil({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    </svg>
+  );
+}
+
+type ChatSidebarProps = {
+  conversations: Conversation[];
+  activeId: string;
+  isOpen: boolean;
+  onToggle: () => void;
+  onSelect: (id: string) => void;
+  onNewChat: () => void;
+  onDelete: (id: string) => void;
+  onRename: (id: string, title: string) => void;
+  /** When true, renders as a mobile panel (no desktop collapse behavior). */
+  mobile?: boolean;
+};
+
+const ACTION_BUTTON_CLASSES =
+  "inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]";
+
 export function ChatSidebar({
   conversations,
   activeId,
@@ -100,17 +123,39 @@ export function ChatSidebar({
   onSelect,
   onNewChat,
   onDelete,
+  onRename,
   mobile = false,
 }: ChatSidebarProps) {
   const showLabels = mobile ? true : isOpen;
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [titleDraft, setTitleDraft] = useState("");
+
+  const startRenaming = (conversation: Conversation) => {
+    setEditingId(conversation.id);
+    setTitleDraft(conversation.title);
+  };
+
+  const cancelRenaming = () => {
+    setEditingId(null);
+    setTitleDraft("");
+  };
+
+  const submitRename = () => {
+    if (!editingId) return;
+    const trimmed = titleDraft.trim();
+    if (trimmed) {
+      onRename(editingId, trimmed);
+    }
+    cancelRenaming();
+  };
 
   return (
     <aside
       className={[
         "flex shrink-0 flex-col bg-[var(--surface)]",
         mobile
-          ? "w-full border-b border-[var(--border)]"
-          : "border-r border-[var(--border)] md:min-h-screen",
+          ? "h-full w-full"
+          : "border-r border-[var(--border)] md:h-full",
         !mobile && (isOpen ? "md:w-72" : "md:w-[4.5rem]"),
       ]
         .filter(Boolean)
@@ -143,7 +188,6 @@ export function ChatSidebar({
             <p className="truncate text-lg font-semibold text-[var(--foreground)]">
               Chats
             </p>
-            {/* <p className="truncate text-xs text-[var(--muted)]">Local demo only</p> */}
           </div>
         ) : (
           <span className="sr-only">Chats</span>
@@ -152,7 +196,7 @@ export function ChatSidebar({
         <button
           type="button"
           onClick={onNewChat}
-          className="inline-flex h-9 shrink-0 items-center gap-2 rounded-xl bg-[var(--accent)] px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[var(--accent)] px-3 text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]"
           aria-label="Start a new chat"
           title="New chat"
         >
@@ -163,8 +207,7 @@ export function ChatSidebar({
 
       <nav
         className={[
-          "overflow-y-auto px-2 py-2",
-          mobile ? "max-h-[50vh]" : "flex-1",
+          "min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2",
           !mobile && !isOpen ? "hidden md:block" : "",
         ]
           .filter(Boolean)
@@ -177,14 +220,66 @@ export function ChatSidebar({
           <ul className="space-y-1">
             {conversations.map((conversation) => {
               const isActive = conversation.id === activeId;
-              const lastMessage = conversation.messages[conversation.messages.length - 1];
-              const preview = lastMessage?.content?.trim() || "No messages yet";
+              const isEditing = conversation.id === editingId;
+              const previewMessage = [...conversation.messages]
+                .reverse()
+                .find((message) => message.content.trim().length > 0);
+              const preview = previewMessage?.content.trim() ?? "No messages yet";
               const initial = conversation.title.trim().charAt(0).toUpperCase() || "C";
+
+              if (isEditing) {
+                return (
+                  <li key={conversation.id}>
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        submitRename();
+                      }}
+                      className="rounded-xl bg-[var(--accent-soft)] p-2 ring-1 ring-[var(--accent)]/20"
+                    >
+                      <label htmlFor={`rename-${conversation.id}`} className="sr-only">
+                        Rename conversation
+                      </label>
+                      <input
+                        id={`rename-${conversation.id}`}
+                        autoFocus
+                        value={titleDraft}
+                        maxLength={80}
+                        onChange={(event) => setTitleDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Escape") {
+                            event.preventDefault();
+                            cancelRenaming();
+                          }
+                        }}
+                        className="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-2 text-sm text-[var(--foreground)] focus:border-[var(--accent)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
+                      />
+                      <div className="mt-2 flex items-center justify-end gap-1">
+                        <button
+                          type="button"
+                          onClick={cancelRenaming}
+                          className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-[var(--muted)] transition-colors hover:bg-[var(--surface)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="submit"
+                          className="rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                          disabled={!titleDraft.trim()}
+                        >
+                          Save
+                        </button>
+                      </div>
+                    </form>
+                  </li>
+                );
+              }
+
               return (
                 <li key={conversation.id}>
                   <div
                     className={[
-                      "group relative rounded-xl transition-colors",
+                      "group flex items-start gap-0.5 rounded-xl p-1 transition-colors",
                       isActive
                         ? "bg-[var(--accent-soft)] ring-1 ring-[var(--accent)]/15"
                         : "hover:bg-[var(--surface-muted)]",
@@ -194,8 +289,8 @@ export function ChatSidebar({
                       type="button"
                       onClick={() => onSelect(conversation.id)}
                       className={[
-                        "w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
-                        showLabels ? "px-3 py-3 pr-10" : "px-2 py-2",
+                        "min-w-0 flex-1 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]",
+                        showLabels ? "px-2 py-2" : "px-1 py-1",
                       ].join(" ")}
                       aria-current={isActive ? "true" : undefined}
                       aria-label={`Open conversation: ${conversation.title}`}
@@ -203,7 +298,7 @@ export function ChatSidebar({
                     >
                       {showLabels ? (
                         <>
-                          <div className="flex items-start justify-between gap-3 pr-1">
+                          <div className="flex items-start justify-between gap-2">
                             <span className="min-w-0 flex-1 truncate text-sm font-medium text-[var(--foreground)]">
                               {conversation.title}
                             </span>
@@ -231,18 +326,32 @@ export function ChatSidebar({
                     </button>
 
                     {showLabels ? (
-                      <button
-                        type="button"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          onDelete(conversation.id);
-                        }}
-                        className="absolute right-2 top-2 inline-flex h-8 w-8 items-center justify-center rounded-lg text-[var(--muted)] opacity-100 transition-colors hover:bg-[var(--surface)] hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] md:opacity-0 md:group-hover:opacity-100 md:focus-visible:opacity-100"
-                        aria-label={`Delete conversation: ${conversation.title}`}
-                        title="Delete conversation"
-                      >
-                        <IconTrash className="h-4 w-4" />
-                      </button>
+                      <div className="flex shrink-0 items-center gap-0.5 pt-1 transition-opacity md:opacity-0 md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            startRenaming(conversation);
+                          }}
+                          className={`${ACTION_BUTTON_CLASSES} hover:bg-[var(--surface)] hover:text-[var(--accent)]`}
+                          aria-label={`Rename conversation: ${conversation.title}`}
+                          title="Rename conversation"
+                        >
+                          <IconPencil className="h-4 w-4" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            onDelete(conversation.id);
+                          }}
+                          className={`${ACTION_BUTTON_CLASSES} hover:bg-[var(--surface)] hover:text-red-600`}
+                          aria-label={`Delete conversation: ${conversation.title}`}
+                          title="Delete conversation"
+                        >
+                          <IconTrash className="h-4 w-4" />
+                        </button>
+                      </div>
                     ) : null}
                   </div>
                 </li>
