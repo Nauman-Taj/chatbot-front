@@ -9,6 +9,7 @@
   --muted: #5f6f7d;
   --accent: #1f6a5a;
   --accent-hover: #19584b;
+  --on-accent: #ffffff;
   --accent-soft: #e7f2ef;
   --ring: #7fb5a7;
 }
@@ -30,6 +31,7 @@
     --muted: #a0adb8;
     --accent: #5fb39d;
     --accent-hover: #7bc5b2;
+    --on-accent: #0d1a17;
     --accent-soft: #16302b;
     --ring: #5fb39d;
   }

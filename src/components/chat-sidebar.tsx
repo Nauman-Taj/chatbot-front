@@ -203,7 +203,7 @@ export function ChatSidebar({
           type="button"
           onClick={onNewChat}
           className={[
-            "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-sm font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]",
+            "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-sm font-medium text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]",
             showLabels ? "px-3" : "w-10 px-0",
           ].join(" ")}
           aria-label="Start a new chat"
@@ -274,7 +274,7 @@ export function ChatSidebar({
                         </button>
                         <button
                           type="submit"
-                          className="rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
+                          className="rounded-lg bg-[var(--accent)] px-2.5 py-1.5 text-xs font-medium text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50"
                           disabled={!titleDraft.trim()}
                         >
                           Save
@@ -303,7 +303,7 @@ export function ChatSidebar({
                         showLabels ? "px-2 py-2" : "px-1 py-1",
                       ].join(" ")}
                       aria-current={isActive ? "true" : undefined}
-                      aria-label={`Open conversation: ${conversation.title}`}
+                      aria-label={showLabels ? undefined : conversation.title}
                       title={conversation.title}
                     >
                       {showLabels ? (

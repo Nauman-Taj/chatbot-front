@@ -176,7 +176,7 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
           className={[
             "w-full rounded-2xl px-4 py-3 sm:px-5",
             isUser
-              ? "bg-[var(--accent)] text-white shadow-sm"
+              ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-sm"
               : "border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] shadow-sm",
             isError
               ? "border-red-300 bg-red-50 text-red-900 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200"
@@ -187,7 +187,7 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
             <p
               className={[
                 "text-[11px] font-semibold uppercase tracking-[0.14em]",
-                isUser ? "text-white/80" : "text-[var(--muted)]",
+                isUser ? "text-[var(--on-accent)] opacity-80" : "text-[var(--muted)]",
                 isError ? "text-red-700 dark:text-red-300" : "",
               ].join(" ")}
             >
@@ -208,7 +208,7 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
             <span
               className={[
                 "text-[11px]",
-                isUser ? "text-white/70" : "text-[var(--muted)]",
+                isUser ? "text-[var(--on-accent)] opacity-85" : "text-[var(--muted)]",
                 isError ? "text-red-700/80 dark:text-red-300/80" : "",
               ].join(" ")}
             >
@@ -238,7 +238,7 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
               <button
                 type="button"
                 onClick={onRetry}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-soft)] px-2 py-1 text-[11px] font-medium text-[var(--accent)] transition-colors hover:bg-[var(--accent)] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--accent-soft)] px-2 py-1 text-[11px] font-medium text-[var(--accent)] transition-colors hover:bg-[var(--accent)] hover:text-[var(--on-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
                 aria-label="Retry reply"
                 title="Retry reply"
               >
