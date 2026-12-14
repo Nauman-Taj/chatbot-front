@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { FormEvent, KeyboardEvent } from "react";
 import { ChatMessage } from "@/components/chat-message";
 import { ChatSidebar } from "@/components/chat-sidebar";
+import { ScoobyLogo } from "@/components/scooby-logo";
 import {
   createConversation,
   createMessage,
@@ -488,7 +489,10 @@ export function ChatApp() {
             <MenuIcon className="h-5 w-5" />
           </button>
           <div className="min-w-0 flex-1 text-center">
-            <p className="truncate text-sm font-semibold text-[var(--foreground)]">Scooby</p>
+            <div className="flex items-center justify-center gap-2">
+              <ScoobyLogo size={24} />
+              <p className="truncate text-sm font-semibold text-[var(--foreground)]">Scooby</p>
+            </div>
             <p className="truncate text-xs text-[var(--muted)]">
               {activeConversation?.title ?? "Chat"}
             </p>
@@ -557,9 +561,7 @@ export function ChatApp() {
           <header className="hidden border-b border-[var(--border)] bg-[var(--surface)]/85 px-6 py-4 backdrop-blur md:block">
             <div className="mx-auto flex w-full max-w-4xl items-start justify-between gap-4">
               <div className="min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[var(--accent)]">
-                  Scooby
-                </p>
+                <ScoobyLogo size={28} showWordmark />
                 <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-[var(--foreground)]">
                   {activeConversation?.title ?? "Chat"}
                 </h1>
@@ -578,8 +580,8 @@ export function ChatApp() {
 
                 {showEmptyState ? (
                   <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-8 text-center shadow-sm sm:rounded-3xl sm:px-6 sm:py-12">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)] text-[var(--accent)]">
-                      <SendIcon className="h-6 w-6" />
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)]">
+                      <ScoobyLogo size={32} />
                     </div>
                     <p className="mt-5 text-lg font-semibold text-[var(--foreground)]">
                       Start a new conversation
