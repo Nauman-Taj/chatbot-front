@@ -55,12 +55,6 @@ export function AuthPanel({ onAuthenticated }: AuthPanelProps) {
           </div>
         </div>
 
-        <p className="mt-4 text-sm leading-6 text-[var(--muted)]">
-          {mode === "login"
-            ? "Sign in to access your conversations."
-            : "Create an account to save your conversations."}
-        </p>
-
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           {mode === "register" ? (
             <div>
