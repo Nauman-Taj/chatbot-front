@@ -198,7 +198,9 @@ export function ChatSidebar({
       >
         {showLabels ? <h2 className="px-3 pb-2 pt-3 text-sm font-medium text-[var(--muted)]">All chats</h2> : null}
         {conversations.length === 0 ? (
-          <p className="px-3 py-4 text-sm text-[var(--muted)]">No conversations yet.</p>
+          <p className={showLabels ? "px-3 py-4 text-sm text-[var(--muted)]" : "flex justify-center px-1 py-4 text-sm text-[var(--muted)]"}>
+            {showLabels ? "No conversations yet." : <span aria-label="No conversations yet" title="No conversations yet">—</span>}
+          </p>
         ) : (
           <ul className="space-y-1">
             {conversations.map((conversation) => {

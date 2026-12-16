@@ -153,6 +153,7 @@ export function ChatApp() {
   const activeRequestRef = useRef<AbortController | null>(null);
   const reconcileTimeoutRef = useRef<number | null>(null);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
+  const followTranscriptRef = useRef(true);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const editTargetRef = useRef<{ conversationId: string; messageId: string; index: number } | null>(null);
 
@@ -185,8 +186,16 @@ export function ChatApp() {
 
   useEffect(() => {
     const node = transcriptRef.current;
-    if (node) node.scrollTop = node.scrollHeight;
-  }, [activeConversation?.id, activeConversation?.messages?.length, isResponding]);
+    if (!node) return;
+    followTranscriptRef.current = true;
+    node.scrollTop = node.scrollHeight;
+  }, [activeConversation?.id]);
+
+  useEffect(() => {
+    const node = transcriptRef.current;
+    if (!node || !followTranscriptRef.current) return;
+    node.scrollTop = node.scrollHeight;
+  }, [activeConversation?.messages, isResponding]);
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -380,9 +389,7 @@ export function ChatApp() {
             setActiveId(next.id);
             if (!next.messages) await loadConversation(next.id);
           } else {
-            const created = await apiCreateConversation({ title: "New chat" });
-            setConversations([created]);
-            setActiveId(created.id);
+            setActiveId("");
           }
         }
         setError(null);
@@ -395,9 +402,8 @@ export function ChatApp() {
     setConversations((prev) => {
       const remaining = prev.filter((conversation) => conversation.id !== id);
       if (remaining.length === 0) {
-        const replacement = createDemoConversation();
-        setActiveId(replacement.id);
-        return [replacement];
+        setActiveId("");
+        return [];
       }
       const sorted = sortConversations(remaining);
       if (activeId === id) setActiveId(sorted[0].id);
@@ -967,9 +973,8 @@ export function ChatApp() {
           <p className="min-w-0 flex-1 truncate px-1 text-center text-sm font-medium text-[var(--foreground)]">
             {activeConversation?.title ?? "Scooby"}
           </p>
-          <button type="button" onClick={() => void handleNewChat()} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 text-sm font-medium text-[var(--on-accent)] hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]" aria-label="Start a new chat">
-            <PlusIcon className="h-4 w-4" />
-            <span>New</span>
+          <button type="button" onClick={() => void handleNewChat()} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]" aria-label="Start a new chat" title="New chat">
+            <PlusIcon className="h-5 w-5" />
           </button>
         </div>
       </div>
@@ -1008,7 +1013,10 @@ export function ChatApp() {
           </header>
 
           <main className="flex min-h-0 flex-1 flex-col">
-            <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-10 sm:py-8 lg:px-14" aria-label="Message transcript" aria-live="polite">
+            <div ref={transcriptRef} onScroll={(event) => {
+              const node = event.currentTarget;
+              followTranscriptRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < 96;
+            }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-10 sm:py-8 lg:px-14" aria-label="Message transcript" aria-live="polite">
               <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 sm:gap-7">
                 {isLive && isLoadingActive ? (
                   <p className="text-sm text-[var(--muted)]">Loading conversation…</p>
@@ -1067,8 +1075,8 @@ export function ChatApp() {
                 <form onSubmit={handleComposerSubmit}>
                   <label htmlFor="message-input" className="sr-only">Message</label>
                   <div className="relative rounded-4xl border border-[var(--border)] bg-[var(--surface)] shadow-sm transition-shadow focus-within:border-[var(--accent)]/40 focus-within:ring-2 focus-within:ring-[var(--ring)]">
-                    <textarea id="message-input" ref={textareaRef} name="message" rows={1} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Ask Scooby" className="max-h-48 min-h-[58px] w-full resize-none overflow-hidden rounded-4xl bg-transparent px-5 pb-4 pt-4 text-base leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none sm:px-6" />
-                    <div className="absolute bottom-3.5 right-2.5 flex items-center gap-1.5">
+                    <textarea id="message-input" ref={textareaRef} name="message" rows={1} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Ask Scooby" className="max-h-48 min-h-12 w-full resize-none overflow-hidden rounded-4xl bg-transparent px-5 py-3 pr-24 text-base leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none sm:px-6 sm:pr-24" />
+                    <div className="absolute bottom-2 right-2.5 flex items-center gap-1.5">
                       {isResponding ? (
                         <button type="button" onClick={handleStop} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]" aria-label="Stop reply" title="Stop reply">
                           <StopIcon className="h-4 w-4" />
