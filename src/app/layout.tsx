@@ -4,7 +4,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "Scooby",
   description:
-    "A frontend demo for an AI chat application. Conversations are local and no model is connected yet.",
+    "An AI chat application.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
