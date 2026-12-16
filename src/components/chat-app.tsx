@@ -83,7 +83,7 @@ const SUGGESTIONS = [
   { label: "Draft a friendly welcome message.", value: "Draft a friendly welcome message." },
   { label: "Summarize what this app can do.", value: "Summarize what this app can do." },
   { label: "Show an error state.", value: DEMO_ERROR_TRIGGER },
-  { label: "What will be connected later?", value: "What will be connected later?" },
+  { label: "What are the signs of dehydration?", value: "What are the signs of dehydration?" },
 ] as const;
 
 function sortConversations(conversations: Conversation[]): Conversation[] {
