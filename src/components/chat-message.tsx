@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChatMessage as ChatMessageType } from "@/types/chat";
+import { toPlainText } from "@/lib/message-text";
 
 function CopyIcon({ className }: { className?: string }) {
   return (
@@ -94,6 +95,10 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
   const isPending = message.status === "pending";
   const isError = message.status === "error";
   const isStopped = message.status === "stopped";
+  const displayContent = useMemo(
+    () => (isUser ? message.content : toPlainText(message.content)),
+    [isUser, message.content],
+  );
   const [copied, setCopied] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
 
@@ -107,7 +112,7 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
 
   const handleCopy = async () => {
     try {
-      await navigator.clipboard.writeText(message.content);
+      await navigator.clipboard.writeText(displayContent);
       setCopied(true);
       if (resetTimerRef.current) {
         window.clearTimeout(resetTimerRef.current);
@@ -133,7 +138,7 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
           className={[
             "whitespace-pre-wrap break-words text-[16px] leading-7 sm:text-[17px]",
             isUser
-              ? "rounded-3xl bg-[var(--surface-muted)] px-5 py-3 text-[var(--foreground)]"
+              ? "rounded-3xl bg-[var(--user-bubble)] px-5 py-3 text-[var(--foreground)]"
               : "py-1 text-[var(--foreground)]",
             isError ? "text-red-700 dark:text-red-300" : "",
           ].join(" ")}
@@ -147,12 +152,12 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
               </span>
               <span className="sr-only">Scooby is replying</span>
             </span>
-          ) : isStopped && !message.content ? (
+          ) : isStopped && !displayContent ? (
             <span className="text-[var(--muted)]">Reply stopped.</span>
           ) : (
-            message.content
+            displayContent
           )}
-          {isStopped && message.content ? (
+          {isStopped && displayContent ? (
             <span className="mt-2 block text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--muted)]">
               Stopped
             </span>
@@ -200,7 +205,7 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
               </button>
             ) : null}
 
-            {!isPending && message.content ? (
+            {!isPending && displayContent ? (
               <button
                 type="button"
                 onClick={handleCopy}

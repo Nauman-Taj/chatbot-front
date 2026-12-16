@@ -235,7 +235,8 @@ export function ChatApp() {
       const byId = new Map(prev.map((conversation) => [conversation.id, conversation]));
       return items.map((item) => {
         const existing = byId.get(item.id);
-        return existing ? { ...item, messages: existing.messages } : item;
+        const keepLocalTitle = existing && item.title.toLowerCase() === "new chat" && existing.title.toLowerCase() !== "new chat";
+        return existing ? { ...item, title: keepLocalTitle ? existing.title : item.title, messages: existing.messages } : item;
       });
     });
 
@@ -933,7 +934,7 @@ export function ChatApp() {
       <div className="flex min-h-dvh items-center justify-center bg-[var(--background)] text-[var(--muted)]">
         <div className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-5 py-4 shadow-sm">
           <ScoobyLogo size={28} />
-          <p className="text-sm">Loading Scooby…</p>
+          <p className="text-sm">Loading...</p>
         </div>
       </div>
     );

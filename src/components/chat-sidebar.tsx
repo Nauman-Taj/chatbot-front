@@ -3,6 +3,8 @@
 import { useState } from "react";
 import type { Conversation } from "@/types/chat";
 import { formatConversationTime } from "@/lib/demo-data";
+import { toPlainText } from "@/lib/message-text";
+import { ScoobyLogo } from "@/components/scooby-logo";
 
 function IconPlus({ className }: { className?: string }) {
   return (
@@ -169,51 +171,21 @@ export function ChatSidebar({
             : "flex flex-col items-center gap-1.5 border-b border-[var(--border)] px-1 py-3"
         }
       >
-        <button
-          type="button"
-          onClick={onToggle}
-          className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]"
-          aria-label={
-            mobile
-              ? "Close conversations"
-              : isOpen
-                ? "Collapse sidebar"
-                : "Expand sidebar"
-          }
-          aria-expanded={mobile ? true : isOpen}
-        >
-          {mobile || isOpen ? (
-            <IconPanelClose className="h-5 w-5" />
-          ) : (
-            <IconPanelOpen className="h-5 w-5" />
-          )}
-        </button>
-
         {showLabels ? (
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-lg font-semibold text-[var(--foreground)]">
-              Chats
-            </p>
+          <div className="min-w-0 flex-1 pl-1">
+            <ScoobyLogo size={28} showWordmark className="gap-2.5 [&>span:last-child]:text-xl" />
           </div>
         ) : (
           <span className="sr-only">Chats</span>
         )}
-
-        <button
-          type="button"
-          onClick={onNewChat}
-          className={[
-            "inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-[var(--accent)] text-sm font-medium text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)]",
-            showLabels ? "px-3" : "w-10 px-0",
-          ].join(" ")}
-          aria-label="Start a new chat"
-          aria-keyshortcuts="Control+K Meta+K"
-          title="New chat (Ctrl/⌘+K)"
-        >
-          <IconPlus className="h-4 w-4" />
-          {showLabels ? <span>New chat</span> : null}
+        <button type="button" onClick={onToggle} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--muted)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]" aria-label={mobile ? "Close conversations" : isOpen ? "Collapse sidebar" : "Expand sidebar"} aria-expanded={mobile ? true : isOpen}>
+          {mobile || isOpen ? <IconPanelClose className="h-5 w-5" /> : <IconPanelOpen className="h-5 w-5" />}
         </button>
       </div>
+
+      <button type="button" onClick={onNewChat} className={["mx-3 mt-3 inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-xl text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]", showLabels ? "justify-start px-3" : "mx-auto w-10 px-0"].join(" ")} aria-label="Start a new chat" aria-keyshortcuts="Control+K Meta+K" title="New chat (Ctrl/⌘+K)">
+        <IconPlus className="h-5 w-5 shrink-0" />{showLabels ? <span>New chat</span> : null}
+      </button>
 
       <nav
         className={[
@@ -224,6 +196,7 @@ export function ChatSidebar({
           .join(" ")}
         aria-label="Conversation list"
       >
+        {showLabels ? <h2 className="px-3 pb-2 pt-3 text-sm font-medium text-[var(--muted)]">All chats</h2> : null}
         {conversations.length === 0 ? (
           <p className="px-3 py-4 text-sm text-[var(--muted)]">No conversations yet.</p>
         ) : (
@@ -234,7 +207,9 @@ export function ChatSidebar({
               const previewMessage = [...(conversation.messages ?? [])]
                 .reverse()
                 .find((message) => message.content.trim().length > 0);
-              const preview = previewMessage?.content.trim() ?? "No messages yet";
+              const rawPreview = previewMessage?.content.trim() ?? "No messages yet";
+              const preview =
+                previewMessage?.role === "assistant" ? toPlainText(rawPreview) : rawPreview;
               const initial = conversation.title.trim().charAt(0).toUpperCase() || "C";
 
               if (isEditing) {

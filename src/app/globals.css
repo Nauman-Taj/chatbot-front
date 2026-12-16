@@ -13,6 +13,9 @@
   --on-accent: #ffffff;
   --accent-soft: #e7f2ef;
   --ring: #7fb5a7;
+  --user-bubble: #e2e9ee;
+  --scrollbar-thumb: #c2ced7;
+  --scrollbar-thumb-hover: #a9b9c5;
 }
 
 @theme inline {
@@ -35,6 +38,9 @@
     --on-accent: #0d1a17;
     --accent-soft: #16302b;
     --ring: #5fb39d;
+    --user-bubble: #182129;
+    --scrollbar-thumb: #34434e;
+    --scrollbar-thumb-hover: #485a68;
   }
 }
 
@@ -48,8 +54,10 @@
 
 html,
 body {
+  width: 100%;
+  height: 100%;
   margin: 0;
-  min-height: 100%;
+  overflow: hidden;
 }
 
 body {
@@ -66,4 +74,53 @@ textarea {
 ::selection {
   background: var(--accent-soft);
   color: var(--foreground);
+}
+
+@supports selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: auto;
+    scrollbar-color: auto;
+  }
+
+  *::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    background-clip: content-box;
+    border: 1px solid transparent;
+    border-radius: 999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+    background-clip: content-box;
+  }
+
+  *::-webkit-scrollbar-button,
+  *::-webkit-scrollbar-button:vertical:start:decrement,
+  *::-webkit-scrollbar-button:vertical:end:increment,
+  *::-webkit-scrollbar-button:horizontal:start:decrement,
+  *::-webkit-scrollbar-button:horizontal:end:increment {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
 }
