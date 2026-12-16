@@ -209,10 +209,11 @@ export function ChatApp() {
   useEffect(() => {
     const textarea = textareaRef.current;
     if (!textarea) return;
-    textarea.style.height = "0px";
+    textarea.style.height = "auto";
     const maxHeight = 192;
-    textarea.style.height = `${Math.min(textarea.scrollHeight, maxHeight)}px`;
-    textarea.style.overflowY = textarea.scrollHeight > maxHeight ? "auto" : "hidden";
+    const contentHeight = textarea.scrollHeight;
+    textarea.style.height = `${Math.min(contentHeight, maxHeight)}px`;
+    textarea.style.overflowY = contentHeight > maxHeight ? "auto" : "hidden";
   }, [draft]);
 
   const focusComposer = useCallback(() => {
@@ -1075,7 +1076,9 @@ export function ChatApp() {
                 <form onSubmit={handleComposerSubmit}>
                   <label htmlFor="message-input" className="sr-only">Message</label>
                   <div className="relative rounded-4xl border border-[var(--border)] bg-[var(--surface)] shadow-sm transition-shadow focus-within:border-[var(--accent)]/40 focus-within:ring-2 focus-within:ring-[var(--ring)]">
-                    <textarea id="message-input" ref={textareaRef} name="message" rows={1} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Ask Scooby" className="max-h-48 min-h-12 w-full resize-none overflow-hidden rounded-4xl bg-transparent px-5 py-3 pr-24 text-base leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none sm:px-6 sm:pr-24" />
+                    <div className="overflow-hidden rounded-4xl">
+                      <textarea id="message-input" ref={textareaRef} name="message" rows={1} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Ask Scooby" className="[scrollbar-gutter:stable] max-h-48 min-h-12 w-full resize-none overflow-hidden rounded-4xl bg-transparent px-5 py-3 pr-24 text-base leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none sm:px-6 sm:pr-24" />
+                    </div>
                     <div className="absolute bottom-2 right-2.5 flex items-center gap-1.5">
                       {isResponding ? (
                         <button type="button" onClick={handleStop} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]" aria-label="Stop reply" title="Stop reply">
