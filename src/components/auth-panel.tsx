@@ -76,7 +76,7 @@ export function AuthPanel({ onAuthenticated }: AuthPanelProps) {
                 value={name}
                 onChange={(event) => setName(event.target.value)}
                 className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-                placeholder="Your name"
+                placeholder="Enter your name"
               />
             </div>
           ) : null}
@@ -95,7 +95,7 @@ export function AuthPanel({ onAuthenticated }: AuthPanelProps) {
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-              placeholder="you@example.com"
+              placeholder="Enter your email"
             />
           </div>
 
@@ -117,7 +117,7 @@ export function AuthPanel({ onAuthenticated }: AuthPanelProps) {
               value={password}
               onChange={(event) => setPassword(event.target.value)}
               className="mt-1.5 w-full rounded-xl border border-[var(--border)] bg-[var(--background)] px-3 py-2.5 text-base text-[var(--foreground)] placeholder:text-[var(--muted)] focus:border-[var(--accent)]/60 focus:outline-none focus:ring-2 focus:ring-[var(--ring)]"
-              placeholder={mode === "register" ? "At least 8 characters" : "Your password"}
+              placeholder={mode === "register" ? "At least 8 characters" : "Enter your password"}
             />
           </div>
 

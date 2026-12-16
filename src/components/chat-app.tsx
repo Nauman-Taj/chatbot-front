@@ -19,7 +19,7 @@ import {
   resendMessageStream,
   sendMessageStream,
 } from "@/lib/api";
-import { API_BASE_URL, CHAT_MODE } from "@/lib/chat-config";
+import { CHAT_MODE } from "@/lib/chat-config";
 import {
   createConversation as createDemoConversation,
   createMessage as createDemoMessage,
@@ -94,11 +94,17 @@ function upsertConversation(conversations: Conversation[], conversation: Convers
   const existing = conversations.find((item) => item.id === conversation.id);
   if (!existing) return sortConversations([conversation, ...conversations]);
   return sortConversations(
-    conversations.map((item) =>
-      item.id === conversation.id
-        ? { ...existing, ...conversation, messages: conversation.messages ?? existing.messages }
-        : item,
-    ),
+    conversations.map((item) => {
+      if (item.id !== conversation.id) return item;
+      const keepLocalTitle =
+        conversation.title.toLowerCase() === "new chat" && existing.title.toLowerCase() !== "new chat";
+      return {
+        ...existing,
+        ...conversation,
+        title: keepLocalTitle ? existing.title : conversation.title,
+        messages: conversation.messages ?? existing.messages,
+      };
+    }),
   );
 }
 
@@ -145,6 +151,7 @@ export function ChatApp() {
   const pendingTimeoutRef = useRef<number | null>(null);
   const pendingConversationRef = useRef<string | null>(null);
   const activeRequestRef = useRef<AbortController | null>(null);
+  const reconcileTimeoutRef = useRef<number | null>(null);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const editTargetRef = useRef<{ conversationId: string; messageId: string; index: number } | null>(null);
@@ -161,9 +168,17 @@ export function ChatApp() {
     }
   };
 
+  const clearReconcileTimeout = () => {
+    if (reconcileTimeoutRef.current) {
+      window.clearTimeout(reconcileTimeoutRef.current);
+      reconcileTimeoutRef.current = null;
+    }
+  };
+
   useEffect(() => {
     return () => {
       clearPendingTimeout();
+      clearReconcileTimeout();
       activeRequestRef.current?.abort();
     };
   }, []);
@@ -417,6 +432,7 @@ export function ChatApp() {
     replaceFromIndex?: number;
   }) => {
     const { conversationId, userMessage, pendingMessage, mode, content, targetMessageId, replaceFromIndex } = options;
+    clearReconcileTimeout();
     const controller = new AbortController();
     activeRequestRef.current = controller;
     pendingConversationRef.current = conversationId;
@@ -555,7 +571,7 @@ export function ChatApp() {
         await loadConversation(conversationId);
       }
     } catch (err) {
-      if (isAbortError(err)) {
+      if (isAbortError(err) || controller.signal.aborted) {
         if (!resolvedStatus) {
           setConversations((prev) =>
             sortConversations(
@@ -605,23 +621,35 @@ export function ChatApp() {
       }
       pendingConversationRef.current = null;
       setIsResponding(false);
-      void (async () => {
-        try {
-          await syncConversation(conversationId);
-          const page = await listConversations({ limit: 50 });
-          setConversations((prev) => {
-            const byId = new Map(prev.map((conversation) => [conversation.id, conversation]));
-            return sortConversations(
-              page.conversations.map((item) => {
-                const existing = byId.get(item.id);
-                return existing ? { ...item, messages: existing.messages } : item;
-              }),
-            );
+      if (controller.signal.aborted) {
+        // The server persists the partial reply after disconnect. Wait for it
+        // before reconciling so a stale "pending" read cannot hide the stop.
+        reconcileTimeoutRef.current = window.setTimeout(() => {
+          reconcileTimeoutRef.current = null;
+          if (activeRequestRef.current) return;
+          void syncConversation(conversationId).catch(() => {
+            // Non-fatal: local state already reflects the stopped reply.
           });
-        } catch {
-          // Non-fatal: local state already reflects the stream outcome.
-        }
-      })();
+        }, 1000);
+      } else {
+        void (async () => {
+          try {
+            await syncConversation(conversationId);
+            const page = await listConversations({ limit: 50 });
+            setConversations((prev) => {
+              const byId = new Map(prev.map((conversation) => [conversation.id, conversation]));
+              return sortConversations(
+                page.conversations.map((item) => {
+                  const existing = byId.get(item.id);
+                  return existing ? { ...item, messages: existing.messages } : item;
+                }),
+              );
+            });
+          } catch {
+            // Non-fatal: local state already reflects the stream outcome.
+          }
+        })();
+      }
       if (streamError) {
         // Error already shown inline.
       }
@@ -930,18 +958,14 @@ export function ChatApp() {
 
   return (
     <div className="flex h-dvh flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
-      <div className="z-20 shrink-0 border-b border-[var(--border)] bg-[var(--surface)]/95 backdrop-blur md:hidden">
-        <div className="flex items-center gap-2 px-3 py-2.5 sm:px-4">
+      <div className="z-20 shrink-0 border-b border-[var(--border)]/60 bg-[var(--background)]/85 backdrop-blur md:hidden">
+        <div className="flex items-center gap-1 px-2 py-2 sm:px-3">
           <button type="button" onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]" aria-label={mobileNavOpen ? "Close conversations" : "Open conversations"} aria-expanded={mobileNavOpen} aria-controls="mobile-sidebar">
             <MenuIcon className="h-5 w-5" />
           </button>
-          <div className="min-w-0 flex-1 text-center">
-            <div className="flex items-center justify-center gap-2">
-              <ScoobyLogo size={24} />
-              <p className="truncate text-sm font-semibold text-[var(--foreground)]">Scooby</p>
-            </div>
-            <p className="truncate text-xs text-[var(--muted)]">{activeConversation?.title ?? "Chat"}</p>
-          </div>
+          <p className="min-w-0 flex-1 truncate px-1 text-center text-sm font-medium text-[var(--foreground)]">
+            {activeConversation?.title ?? "Scooby"}
+          </p>
           <button type="button" onClick={() => void handleNewChat()} className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-3 text-sm font-medium text-[var(--on-accent)] hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]" aria-label="Start a new chat">
             <PlusIcon className="h-4 w-4" />
             <span>New</span>
@@ -964,44 +988,44 @@ export function ChatApp() {
         </div>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="hidden border-b border-[var(--border)] bg-[var(--surface)]/85 px-6 py-4 backdrop-blur md:block">
-            <div className="mx-auto flex w-full max-w-4xl items-start justify-between gap-4">
-              <div className="min-w-0">
-                <ScoobyLogo size={28} showWordmark />
-                <h1 className="mt-1 truncate text-2xl font-semibold tracking-tight text-[var(--foreground)]">{activeConversation?.title ?? "Chat"}</h1>
-                <p className="mt-1 text-xs text-[var(--muted)]">
-                  {isLive ? `Connected${user?.name ? ` as ${user.name}` : user?.email ? ` as ${user.email}` : ""}` : "Local mock mode"}
-                </p>
-              </div>
-              {isLive ? (
-                <button type="button" onClick={() => void handleLogout()} className="inline-flex h-9 items-center rounded-xl border border-[var(--border)] px-3 text-sm text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
-                  Sign out
-                </button>
+          <header className="hidden shrink-0 border-b border-[var(--border)]/60 bg-[var(--background)]/85 px-6 py-3 backdrop-blur md:block">
+            <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-4">
+              <h1 className="min-w-0 truncate text-sm font-medium text-[var(--muted)]">
+                {activeConversation?.title ?? "Scooby"}
+              </h1>
+              {isLive && user ? (
+                <div className="flex shrink-0 items-center gap-3">
+                  <span className="max-w-[12rem] truncate text-xs text-[var(--muted)]">
+                    {user.name || user.email}
+                  </span>
+                  <button type="button" onClick={() => void handleLogout()} className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--muted)] hover:bg-[#ff0000]/70 hover:text-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                    Sign out
+                  </button>
+                </div>
               ) : null}
             </div>
           </header>
 
           <main className="flex min-h-0 flex-1 flex-col">
-            <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 sm:px-6 sm:py-6" aria-label="Message transcript" aria-live="polite">
-              <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 sm:gap-5">
+            <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-10 sm:py-8 lg:px-14" aria-label="Message transcript" aria-live="polite">
+              <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 sm:gap-7">
                 {isLive && isLoadingActive ? (
                   <p className="text-sm text-[var(--muted)]">Loading conversation…</p>
                 ) : null}
 
                 {showEmptyState ? (
-                  <div className="mx-auto flex w-full max-w-2xl flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--border)] bg-[var(--surface)] px-4 py-8 text-center shadow-sm sm:rounded-3xl sm:px-6 sm:py-12">
-                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--accent-soft)]">
-                      <ScoobyLogo size={32} />
-                    </div>
-                    <p className="mt-5 text-lg font-semibold text-[var(--foreground)]">Start a new conversation</p>
+                  <div className="mx-auto flex w-full max-w-2xl flex-col items-center px-2 py-10 text-center sm:py-16">
+                    <p className="text-2xl font-medium tracking-tight text-[var(--foreground)] sm:text-3xl">
+                      What can I help with?
+                    </p>
                     <p className="mt-2 max-w-md text-sm leading-6 text-[var(--muted)]">
                       {isLive
-                        ? "Send a message to start chatting with Scooby."
-                        : "Send a message to preview the chat layout. Replies in this phase are local mock placeholders."}
+                        ? "Ask Scooby anything to start a conversation."
+                        : "This is local mock mode. Replies are placeholders."}
                     </p>
-                    <div className="mt-6 grid w-full gap-2 text-left sm:grid-cols-2">
+                    <div className="mt-8 flex w-full flex-wrap justify-center gap-2">
                       {SUGGESTIONS.filter((s) => (isLive ? s.value !== DEMO_ERROR_TRIGGER : true)).map((suggestion) => (
-                        <button key={suggestion.value} type="button" onClick={() => { setDraft(suggestion.value); focusComposer(); }} className="rounded-xl border border-[var(--border)] bg-[var(--background)] px-4 py-3 text-sm text-[var(--muted)] transition-colors hover:border-[var(--accent)]/30 hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                        <button key={suggestion.value} type="button" onClick={() => { setDraft(suggestion.value); focusComposer(); }} className="rounded-full bg-[var(--surface-muted)] px-4 py-2 text-sm text-[var(--muted)] transition-colors hover:bg-[var(--accent-soft)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
                           {suggestion.label}
                         </button>
                       ))}
@@ -1021,8 +1045,8 @@ export function ChatApp() {
               </div>
             </div>
 
-            <div className="shrink-0 border-t border-[var(--border)] bg-[var(--surface)]/95 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-6 sm:py-4">
-              <div className="mx-auto w-full max-w-4xl">
+            <div className="shrink-0 border-t border-[var(--border)]/60 bg-[var(--background)]/85 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur sm:px-10 sm:pt-4 lg:px-14">
+              <div className="mx-auto w-full max-w-5xl">
                 {error ? (
                   <div className="mb-3 flex items-start gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-800 dark:border-red-900/60 dark:bg-red-950/30 dark:text-red-200" role="alert">
                     <AlertIcon className="mt-0.5 h-4 w-4 shrink-0" />
@@ -1031,38 +1055,30 @@ export function ChatApp() {
                 ) : null}
 
                 {isLive && user ? (
-                  <div className="mb-3 flex items-center justify-between gap-3 md:hidden">
-                    <p className="truncate text-xs text-[var(--muted)]">Signed in as {user.name || user.email}</p>
-                    <button type="button" onClick={() => void handleLogout()} className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                  <div className="mb-2 flex items-center justify-between gap-3 md:hidden">
+                    <p className="truncate text-xs text-[var(--muted)]">{user.name || user.email}</p>
+                    <button type="button" onClick={() => void handleLogout()} className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-[var(--muted)] hover:bg-[#ff0000]/70 hover:text-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
                       Sign out
                     </button>
                   </div>
                 ) : null}
 
-                <form onSubmit={handleComposerSubmit} className="space-y-3">
+                <form onSubmit={handleComposerSubmit}>
                   <label htmlFor="message-input" className="sr-only">Message</label>
-                  <div className="rounded-2xl border border-[var(--border)] bg-[var(--background)] shadow-sm transition-shadow focus-within:border-[var(--accent)]/50 focus-within:ring-2 focus-within:ring-[var(--ring)]">
-                    <textarea id="message-input" ref={textareaRef} name="message" rows={2} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Message Scooby" className="max-h-48 min-h-[52px] w-full resize-none overflow-hidden rounded-2xl bg-transparent px-4 py-3 text-base leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none" aria-describedby="composer-help" />
-                    <div className="flex items-center justify-end gap-2 border-t border-[var(--border)] px-3 py-2.5 sm:py-3">
-                      <p id="composer-help" className="mr-auto hidden text-xs leading-5 text-[var(--muted)] sm:block">
-                        <span className="font-medium text-[var(--foreground)]/80">Enter</span> to send, <span className="font-medium text-[var(--foreground)]/80">Shift+Enter</span> for a new line.
-                      </p>
+                  <div className="relative rounded-4xl border border-[var(--border)] bg-[var(--surface)] shadow-sm transition-shadow focus-within:border-[var(--accent)]/40 focus-within:ring-2 focus-within:ring-[var(--ring)]">
+                    <textarea id="message-input" ref={textareaRef} name="message" rows={1} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleComposerKeyDown} placeholder="Ask Scooby" className="max-h-48 min-h-[58px] w-full resize-none overflow-hidden rounded-4xl bg-transparent px-5 pb-4 pt-4 text-base leading-6 text-[var(--foreground)] placeholder:text-[var(--muted)] focus:outline-none sm:px-6" />
+                    <div className="absolute bottom-3.5 right-2.5 flex items-center gap-1.5">
                       {isResponding ? (
-                        <button type="button" onClick={handleStop} className="inline-flex h-10 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 text-sm font-medium text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                        <button type="button" onClick={handleStop} className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--foreground)] transition-colors hover:bg-[var(--surface-muted)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]" aria-label="Stop reply" title="Stop reply">
                           <StopIcon className="h-4 w-4" />
-                          Stop
                         </button>
                       ) : null}
-                      <button type="submit" disabled={!canSend} className="inline-flex h-10 items-center gap-2 rounded-xl bg-[var(--accent)] px-4 text-sm font-medium text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:cursor-not-allowed disabled:opacity-50">
+                      <button type="submit" disabled={!canSend} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send message" title="Send message">
                         <SendIcon className="h-4 w-4" />
-                        Send
                       </button>
                     </div>
                   </div>
                 </form>
-                {isLive ? (
-                  <p className="mt-2 text-[11px] text-[var(--muted)]">API: {API_BASE_URL}</p>
-                ) : null}
               </div>
             </div>
           </main>
