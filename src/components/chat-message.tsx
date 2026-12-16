@@ -131,6 +131,7 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
   const isUser = message.role === "user";
   const isPending = message.status === "pending";
   const isError = message.status === "error";
+  const isStopped = message.status === "stopped";
   const [copied, setCopied] = useState(false);
   const resetTimerRef = useRef<number | null>(null);
 
@@ -193,18 +194,6 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
             >
               {isUser ? "You" : "Scooby"}
             </p>
-            {/* {message.isDemo && !isUser ? (
-              <span
-                className={[
-                  "rounded-full px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide",
-                  isError
-                    ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-200"
-                    : "bg-[var(--surface-muted)] text-[var(--muted)]",
-                ].join(" ")}
-              >
-                Local Mock
-              </span>
-            ) : null} */}
             <span
               className={[
                 "text-[11px]",
@@ -214,6 +203,11 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
             >
               {formatConversationTime(message.createdAt)}
             </span>
+            {isStopped ? (
+              <span className="rounded-full bg-[var(--surface-muted)] px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-[var(--muted)]">
+                Stopped
+              </span>
+            ) : null}
           </div>
 
           <div className="mt-2 whitespace-pre-wrap break-words text-[15px] leading-7">
@@ -224,8 +218,10 @@ export function ChatMessage({ message, onRetry, onRegenerate, onEdit }: ChatMess
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.1s]" />
                   <span className="h-1.5 w-1.5 animate-bounce rounded-full bg-current" />
                 </span>
-                {/* <span>Preparing a local mock reply…</span> */}
+                <span className="sr-only">Scooby is replying</span>
               </span>
+            ) : isStopped && !message.content ? (
+              <span className="text-[var(--muted)]">Reply stopped.</span>
             ) : (
               message.content
             )}

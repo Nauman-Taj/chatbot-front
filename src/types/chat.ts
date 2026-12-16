@@ -1,6 +1,6 @@
 export type MessageRole = "user" | "assistant";
 
-export type MessageStatus = "ready" | "pending" | "error";
+export type MessageStatus = "ready" | "pending" | "error" | "stopped";
 
 export type ChatMessage = {
   id: string;
@@ -12,6 +12,7 @@ export type ChatMessage = {
    * Marks content that was produced by local demo logic, not a real model.
    */
   isDemo?: boolean;
+  errorCode?: string | null;
 };
 
 export type Conversation = {
@@ -20,4 +21,11 @@ export type Conversation = {
   createdAt: string;
   updatedAt: string;
   messages: ChatMessage[];
+};
+
+export type User = {
+  id: string;
+  email: string;
+  name: string;
+  createdAt: string;
 };

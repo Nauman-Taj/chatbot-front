@@ -231,7 +231,7 @@ export function ChatSidebar({
             {conversations.map((conversation) => {
               const isActive = conversation.id === activeId;
               const isEditing = conversation.id === editingId;
-              const previewMessage = [...conversation.messages]
+              const previewMessage = [...(conversation.messages ?? [])]
                 .reverse()
                 .find((message) => message.content.trim().length > 0);
               const preview = previewMessage?.content.trim() ?? "No messages yet";
