@@ -153,7 +153,6 @@ export function ChatApp() {
   const activeRequestRef = useRef<AbortController | null>(null);
   const reconcileTimeoutRef = useRef<number | null>(null);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
-  const followTranscriptRef = useRef(true);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const editTargetRef = useRef<{ conversationId: string; messageId: string; index: number } | null>(null);
 
@@ -187,15 +186,8 @@ export function ChatApp() {
   useEffect(() => {
     const node = transcriptRef.current;
     if (!node) return;
-    followTranscriptRef.current = true;
     node.scrollTop = node.scrollHeight;
-  }, [activeConversation?.id]);
-
-  useEffect(() => {
-    const node = transcriptRef.current;
-    if (!node || !followTranscriptRef.current) return;
-    node.scrollTop = node.scrollHeight;
-  }, [activeConversation?.messages, isResponding]);
+  }, [activeConversation?.id, activeConversation?.messages?.length]);
 
   useEffect(() => {
     if (!mobileNavOpen) return;
@@ -481,6 +473,34 @@ export function ChatApp() {
     let streamMessageId = pendingMessage.id;
     let resolvedStatus: ChatMessageType["status"] | null = null;
     let streamError: ApiRequestError | null = null;
+    let queuedDelta = "";
+    let deltaTimer: number | null = null;
+
+    const flushDelta = (all = false) => {
+      if (!queuedDelta) return;
+      let count = queuedDelta.length;
+      if (!all && count > 24) {
+        const space = queuedDelta.lastIndexOf(" ", 24);
+        const lineBreak = queuedDelta.lastIndexOf("\n", 24);
+        const boundary = Math.max(space, lineBreak);
+        count = boundary >= 8 ? boundary + 1 : 24;
+      }
+      const chunk = queuedDelta.slice(0, count);
+      queuedDelta = queuedDelta.slice(count);
+      setConversations((prev) =>
+        prev.map((conversation) => {
+          if (conversation.id !== conversationId) return conversation;
+          return {
+            ...conversation,
+            messages: (conversation.messages ?? []).map((message) =>
+              message.id === streamMessageId
+                ? { ...message, content: message.content + chunk, status: "pending" }
+                : message,
+            ),
+          };
+        }),
+      );
+    };
 
     const handlers = {
       onStart: (event: { messageId: string }) => {
@@ -498,21 +518,15 @@ export function ChatApp() {
         );
       },
       onDelta: (event: { delta: string }) => {
-        setConversations((prev) =>
-          prev.map((conversation) => {
-            if (conversation.id !== conversationId) return conversation;
-            return {
-              ...conversation,
-              messages: (conversation.messages ?? []).map((message) =>
-                message.id === streamMessageId
-                  ? { ...message, content: message.content + event.delta, status: "pending" }
-                  : message,
-              ),
-            };
-          }),
-        );
+        queuedDelta += event.delta;
+        if (deltaTimer === null) {
+          deltaTimer = window.setInterval(() => flushDelta(), 100);
+        }
       },
       onDone: (event: { status: "ready" | "stopped" }) => {
+        if (deltaTimer !== null) window.clearInterval(deltaTimer);
+        deltaTimer = null;
+        flushDelta(true);
         resolvedStatus = event.status;
         setConversations((prev) =>
           sortConversations(
@@ -530,6 +544,9 @@ export function ChatApp() {
         );
       },
       onError: (event: { error: { code: string; message: string } }) => {
+        if (deltaTimer !== null) window.clearInterval(deltaTimer);
+        deltaTimer = null;
+        flushDelta(true);
         resolvedStatus = "error";
         streamError = new ApiRequestError(502, event.error.code, event.error.message);
         setConversations((prev) =>
@@ -624,6 +641,9 @@ export function ChatApp() {
         );
       }
     } finally {
+      if (deltaTimer !== null) window.clearInterval(deltaTimer);
+      deltaTimer = null;
+      flushDelta(true);
       if (activeRequestRef.current === controller) {
         activeRequestRef.current = null;
       }
@@ -1014,10 +1034,7 @@ export function ChatApp() {
           </header>
 
           <main className="flex min-h-0 flex-1 flex-col">
-            <div ref={transcriptRef} onScroll={(event) => {
-              const node = event.currentTarget;
-              followTranscriptRef.current = node.scrollHeight - node.scrollTop - node.clientHeight < 96;
-            }} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-10 sm:py-8 lg:px-14" aria-label="Message transcript" aria-live="polite">
+            <div ref={transcriptRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-6 sm:px-10 sm:py-8 lg:px-14" aria-label="Message transcript" aria-live="polite">
               <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 sm:gap-7">
                 {isLive && isLoadingActive ? (
                   <p className="text-sm text-[var(--muted)]">Loading conversation…</p>
