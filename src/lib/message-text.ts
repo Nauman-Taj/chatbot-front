@@ -54,19 +54,43 @@ function normalizeTables(content: string): string {
   return output.join("\n");
 }
 
-/** Keeps model replies plain text even when the provider emits Markdown. */
+const HTML_ENTITIES: Record<string, string> = {
+  "&nbsp;": " ",
+  "&amp;": "&",
+  "&lt;": "<",
+  "&gt;": ">",
+  "&quot;": '"',
+  "&#39;": "'",
+  "&apos;": "'",
+  "&bull;": "•",
+};
+
+function normalizeHtml(content: string): string {
+  return content
+    .replace(/&(?:nbsp|amp|lt|gt|quot|#39|apos|bull);/gi, (entity) => HTML_ENTITIES[entity.toLowerCase()] ?? entity)
+    .replace(/<\s*br(?:\s[^>]*)?\s*\/?\s*>/gi, "\n")
+    .replace(/<\s*\/?\s*(?:p|div|ul|ol|h[1-6]|tr|blockquote|pre)(?:\s[^>]*)?>/gi, "\n")
+    .replace(/<\s*\/\s*li\s*>/gi, "\n")
+    .replace(/(^|\n)[ \t]*<\s*li(?:\s[^>]*)?>/gi, "$1")
+    .replace(/<\s*li(?:\s[^>]*)?>/gi, "\n")
+    .replace(/<\s*\/?\s*(?:span|strong|b|em|i|u|s|code|a|small|sub|sup)(?:\s[^>]*)?\/?\s*>/gi, "");
+}
+
+/** Keeps model replies plain text even when the provider emits Markdown or HTML. */
 export function toPlainText(content: string): string {
-  return normalizeTables(content)
+  return normalizeHtml(normalizeTables(content.replace(/\r\n?/g, "\n")))
     .replace(/```[a-zA-Z0-9_-]*\n?/g, "")
     .replace(/```/g, "")
-    .replace(/^\s{0,3}#{1,6}\s+/gm, "")
-    .replace(/^\s{0,3}>\s?/gm, "")
-    .replace(/^\s{0,3}(?:---+|\*\*\*+|___+)\s*$/gm, "")
-    .replace(/^\s{0,3}(?:[-+*]|\d+\.)\s+/gm, "")
+    .replace(/^[ \t]{0,3}#{1,6}[ \t]+/gm, "")
+    .replace(/^[ \t]{0,3}>[ \t]?/gm, "")
+    .replace(/^[ \t]{0,3}(?:---+|\*\*\*+|___+)[ \t]*$/gm, "")
+    .replace(/^[ \t]{0,3}(?:[-+*]|\d+\.)[ \t]+/gm, "")
+    .replace(/^[ \t]*(?:[•●▪▫◦‣∙·][ \t]*)+/gm, "")
     .replace(/\*\*/g, "")
     .replace(/__(.+?)__/g, "$1")
     .replace(/(^|[^*\n])\*([^\s*\n](?:[^*\n]*[^\s*\n])?)\*(?!\*)/gm, "$1$2")
     .replace(/`([^`\n]+)`/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
-    .replace(/\n{3,}/g, "\n\n");
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/^\n+|\n+$/g, "");
 }

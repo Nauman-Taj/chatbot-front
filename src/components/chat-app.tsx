@@ -21,6 +21,7 @@ import {
   stopConversation,
 } from "@/lib/api";
 import { CHAT_MODE } from "@/lib/chat-config";
+import { useAppViewport } from "@/lib/use-app-viewport";
 import {
   createConversation as createDemoConversation,
   createMessage as createDemoMessage,
@@ -156,6 +157,8 @@ export function ChatApp() {
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const editTargetRef = useRef<{ conversationId: string; messageId: string; index: number } | null>(null);
+
+  useAppViewport(!isLive || !!user);
 
   const activeConversation = useMemo(
     () => conversations.find((conversation) => conversation.id === activeId) ?? conversations[0],
@@ -1026,7 +1029,10 @@ export function ChatApp() {
   const isLoadingActive = isLive && !!activeConversation && loadingConversationId === activeConversation.id;
 
   return (
-    <div className="flex h-dvh flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]">
+    <div
+      className="fixed inset-x-0 top-0 flex flex-col overflow-hidden bg-[var(--background)] text-[var(--foreground)]"
+      style={{ height: "var(--app-viewport-height, 100dvh)" }}
+    >
       <div className="z-20 shrink-0 border-b border-[var(--border)]/60 bg-[var(--background)]/85 backdrop-blur md:hidden">
         <div className="flex items-center gap-1 px-2 py-2 sm:px-3">
           <button type="button" onClick={() => setMobileNavOpen((open) => !open)} className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-[var(--muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]" aria-label={mobileNavOpen ? "Close conversations" : "Open conversations"} aria-expanded={mobileNavOpen} aria-controls="mobile-sidebar">
