@@ -1072,7 +1072,7 @@ export function ChatApp() {
                   <span className="max-w-[12rem] truncate text-xs text-[var(--muted)]">
                     {user.name || user.email}
                   </span>
-                  <button type="button" onClick={() => void handleLogout()} className="rounded-lg px-2 py-1 text-xs font-medium text-[#ff0000]/70 hover:bg-[#ff0000]/70 hover:text-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                  <button type="button" onClick={() => void handleLogout()} className="rounded-lg px-2 py-1 text-xs font-medium text-[#dc2626] hover:bg-[#ff0000]/70 hover:text-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
                     Sign out
                   </button>
                 </div>
@@ -1131,7 +1131,7 @@ export function ChatApp() {
                 {isLive && user ? (
                   <div className="mb-2 flex items-center justify-between gap-3 md:hidden">
                     <p className="truncate text-xs text-[var(--muted)]">{user.name || user.email}</p>
-                    <button type="button" onClick={() => void handleLogout()} className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-[#ff0000]/70 hover:bg-[#ff0000]/70 hover:text-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
+                    <button type="button" onClick={() => void handleLogout()} className="shrink-0 rounded-lg px-2 py-1 text-xs font-medium text-[#dc2626] hover:bg-[#ff0000]/70 hover:text-[var(--surface)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)]">
                       Sign out
                     </button>
                   </div>
