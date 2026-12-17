@@ -8,7 +8,7 @@ export const CHAT_MODE: ChatMode = rawMode === "live" ? "live" : "mock";
 
 const configuredApiBaseUrl = (process.env.NEXT_PUBLIC_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
 
-// Use the same-origin /v1 rewrite in production unless a non-default API URL
+// Use the same-origin /v1 proxy in production unless a non-default API URL
 // is configured (for example http://localhost:4000/v1 for local live mode).
 export const API_BASE_URL =
   !configuredApiBaseUrl ||
