@@ -156,6 +156,7 @@ export function ChatApp() {
   const reconcileTimeoutRef = useRef<number | null>(null);
   const transcriptRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const touchSendAtRef = useRef(0);
   const editTargetRef = useRef<{ conversationId: string; messageId: string; index: number } | null>(null);
 
   useAppViewport(!isLive || !!user);
@@ -1149,7 +1150,22 @@ export function ChatApp() {
                           <StopIcon className="h-4 w-4" />
                         </button>
                       ) : null}
-                      <button type="submit" disabled={!canSend} className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-40" aria-label="Send message" title="Send message">
+                      <button
+                        type="button"
+                        disabled={!canSend}
+                        onPointerDown={(event) => {
+                          if (event.pointerType !== "touch" || !event.isPrimary || !canSend) return;
+                          touchSendAtRef.current = Date.now();
+                          void handleSendOrResend();
+                        }}
+                        onClick={() => {
+                          if (Date.now() - touchSendAtRef.current < 800) return;
+                          void handleSendOrResend();
+                        }}
+                        className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-[var(--accent)] text-[var(--on-accent)] transition-colors hover:bg-[var(--accent-hover)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--surface)] disabled:cursor-not-allowed disabled:opacity-40"
+                        aria-label="Send message"
+                        title="Send message"
+                      >
                         <SendIcon className="h-4 w-4" />
                       </button>
                     </div>
