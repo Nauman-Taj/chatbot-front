@@ -158,6 +158,12 @@ export async function deleteConversation(id: string): Promise<void> {
   });
 }
 
+export async function stopConversation(id: string): Promise<void> {
+  await apiFetch<void>(`/conversations/${encodeURIComponent(id)}/stop`, {
+    method: "POST",
+  });
+}
+
 export type SseStartEvent = { conversationId: string; messageId: string };
 export type SseDeltaEvent = { delta: string };
 export type SseDoneEvent = {

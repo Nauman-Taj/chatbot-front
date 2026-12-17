@@ -18,6 +18,7 @@ import {
   renameConversation as apiRenameConversation,
   resendMessageStream,
   sendMessageStream,
+  stopConversation,
 } from "@/lib/api";
 import { CHAT_MODE } from "@/lib/chat-config";
 import {
@@ -251,7 +252,10 @@ export function ChatApp() {
       })();
     };
 
-    poll();
+    reconcileTimeoutRef.current = window.setTimeout(() => {
+      reconcileTimeoutRef.current = null;
+      poll();
+    }, 1000);
   }, []);
 
   const loadConversation = useCallback(async (id: string) => {
@@ -943,6 +947,12 @@ export function ChatApp() {
 
   const handleStop = () => {
     if (isLive) {
+      const conversationId = pendingConversationRef.current;
+      if (conversationId) {
+        void stopConversation(conversationId).catch(() => {
+          // Aborting the stream still stops generation on direct connections.
+        });
+      }
       activeRequestRef.current?.abort();
       return;
     }
