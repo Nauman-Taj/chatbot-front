@@ -65,7 +65,7 @@ export function toPlainText(content: string): string {
     .replace(/^\s{0,3}(?:[-+*]|\d+\.)\s+/gm, "")
     .replace(/\*\*/g, "")
     .replace(/__(.+?)__/g, "$1")
-    .replace(/(^|[^*\n])\*([^*\n]+)\*(?!\*)/gm, "$1$2")
+    .replace(/(^|[^*\n])\*([^\s*\n](?:[^*\n]*[^\s*\n])?)\*(?!\*)/gm, "$1$2")
     .replace(/`([^`\n]+)`/g, "$1")
     .replace(/\[([^\]]+)\]\([^)]*\)/g, "$1")
     .replace(/\n{3,}/g, "\n\n");

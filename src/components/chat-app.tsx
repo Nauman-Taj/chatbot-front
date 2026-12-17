@@ -217,6 +217,43 @@ export function ChatApp() {
     setConversations((prev) => upsertConversation(prev, conversation));
   }, []);
 
+  const reconcileStoppedConversation = useCallback((id: string) => {
+    let attempts = 0;
+
+    const poll = () => {
+      if (activeRequestRef.current) return;
+      void (async () => {
+        let retry = false;
+        try {
+          const conversation = await getConversation(id);
+          const messages = conversation.messages ?? [];
+          const hasPendingAssistant = messages.some(
+            (message) => message.role === "assistant" && message.status === "pending",
+          );
+          const hasFinalAssistant = messages.some(
+            (message) => message.role === "assistant" && message.status !== "pending",
+          );
+          if (hasFinalAssistant && !hasPendingAssistant) {
+            setConversations((prev) => upsertConversation(prev, conversation));
+            return;
+          }
+          retry = attempts < 30;
+        } catch {
+          retry = attempts < 3;
+        }
+
+        attempts += 1;
+        if (!retry || activeRequestRef.current) return;
+        reconcileTimeoutRef.current = window.setTimeout(() => {
+          reconcileTimeoutRef.current = null;
+          poll();
+        }, 1000);
+      })();
+    };
+
+    poll();
+  }, []);
+
   const loadConversation = useCallback(async (id: string) => {
     setLoadingConversationId(id);
     try {
@@ -650,15 +687,9 @@ export function ChatApp() {
       pendingConversationRef.current = null;
       setIsResponding(false);
       if (controller.signal.aborted) {
-        // The server persists the partial reply after disconnect. Wait for it
-        // before reconciling so a stale "pending" read cannot hide the stop.
-        reconcileTimeoutRef.current = window.setTimeout(() => {
-          reconcileTimeoutRef.current = null;
-          if (activeRequestRef.current) return;
-          void syncConversation(conversationId).catch(() => {
-            // Non-fatal: local state already reflects the stopped reply.
-          });
-        }, 1000);
+        // The server persists the partial reply after disconnect. Poll until it
+        // is no longer pending so a stale read cannot hide the stopped reply.
+        reconcileStoppedConversation(conversationId);
       } else {
         void (async () => {
           try {
